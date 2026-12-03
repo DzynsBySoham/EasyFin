@@ -226,7 +226,7 @@ $('#expenseMonth').onchange=e=>{state.expMonth=e.target.value;state.period=null;
 $('#incomeMonth').onchange=e=>{state.incMonth=e.target.value;renderIncome();};
 
 async function renderExpenses(){
-  $('#catChips').innerHTML=['all','food','travel','shopping','movies','gifts','subscriptions'].map(c=>{
+  $('#catChips').innerHTML=['all',...CATEGORIES.map(c=>c.id)].map(c=>{
     const label=c==='all'?'All':CATEGORIES.find(x=>x.id===c).label;
     return `<button class="chip ${state.expCat===c?'active':''}" aria-pressed="${state.expCat===c}" data-c="${c}">${label}</button>`;
   }).join('');
@@ -461,13 +461,14 @@ function handleDeepLink(){
 
 /* ---------- Init ---------- */
 (async()=>{
+  const focusedLaunch=focusedQuickAdd;
   await initTheme();
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   handleDeepLink();
   await refresh();
   const pairingRequested=!!window.easyfinPairing;
   await Inbox.init();
-  if(!focusedQuickAdd&&!pairingRequested&&!localStorage.getItem('easyfin-onboarded'))showOnboarding();
+  if(!focusedLaunch&&!pairingRequested&&!localStorage.getItem('easyfin-onboarded'))showOnboarding();
 })().catch(e=>{console.error(e);toast('Unable to open local storage. Please allow device storage and reload.');});
 
 function exitQuickAdd(){
