@@ -892,6 +892,9 @@ const BUILTIN_KEYWORDS={
     "Application Fees"
   ]
 };
+// Everyday item names work without requiring a brand or a longer phrase.
+const EVERYDAY_KEYWORDS={"food": ["Burger", "Burgers", "Pizza", "Pizzas", "Fries", "French Fries", "Momo", "Wrap", "Roll", "Noodles", "Fried Rice", "Manchurian", "Pasta", "Pav", "Vada", "Wada", "Puri", "Pakoda", "Pakora", "Bhaji", "Thali", "Roti", "Chapati", "Sabzi", "Curry", "Tiffin", "Meal", "Meals", "Egg Bhurji", "Omelette", "Pattice", "Chutney", "Biscuit", "Biscuits", "Cookies", "Cake", "Pastry", "Donut", "Doughnut", "Brownie", "Chocolate", "Icecream", "Falooda", "Kulfi", "Juice", "Soda", "Soft Drink", "Cola", "Pepsi", "Coca Cola", "Frooti", "Maaza", "Mineral Water", "Drinking Water", "Dinner", "Lunch", "Breakfast", "Vada Paav", "Wada Paav", "Vadapao"], "groceries": ["Vegetable", "Fruit", "Tomatoes", "Potatoes", "Onions", "Banana", "Bananas", "Apple", "Apples", "Doodh", "Sabji", "Sabzi Market", "Vegetable Market", "Egg", "Groceries", "Ration", "Daal", "Chawal", "Aata"], "clothes": ["Tshirt", "T Shirt", "T-Shirt", "Jeans", "Trouser", "Trousers", "Jacket", "Hoodie", "Dress", "Top", "Shorts", "Shoe", "Sneaker", "Footwear", "Sandals", "Slippers"], "healthcare": ["Medicine", "Medicines", "Medical", "Tablet Medicine", "Syrup", "Checkup", "Check Up", "Lab Test"], "fitness": ["Gym", "Yoga", "Workout"], "utilities": ["Recharge", "Phone Bill", "Electric Bill", "Electricity", "Rent", "Wifi Bill"], "vehicle": ["Bike Repair", "Car Repair", "Fuel Service"], "electronics": ["USB Cable", "Earbuds", "Bluetooth Speaker", "Phone Case", "Mobile Cover"], "personal-care": ["Hair Cut", "Hair Oil", "Toothpaste", "Toothbrush", "Soap", "Shave"], "education": ["Book", "School Fees", "School Fee", "Tuition", "Coaching", "Print", "Printing", "Photocopies"], "miscellaneous": ["Delivery Charges", "Service Charges", "Convenience Charges"]};
+for(const [category,words] of Object.entries(EVERYDAY_KEYWORDS))BUILTIN_KEYWORDS[category].push(...words);
 // Listed shorthand is a usable automatic default, not a manual-selection gate.
 // Specific context/longer phrases can still override these ambiguous short defaults.
 BUILTIN_KEYWORDS.travel.push('Local','BEST','Churchgate','Dadar','Andheri','Borivali','Thane','Virar');
@@ -922,6 +925,10 @@ async function categorize(description){
     const exact=learned.find(k=>text.replace(/ /g,'')===categoryText(k.keyword).replace(/ /g,''));if(exact)return exact.category;
     const partial=learned.find(k=>phraseIn(text,categoryText(k.keyword)));if(partial)return partial.category;
   }catch{}
+  return categorizeBuiltin(description);
+}
+function categorizeBuiltin(description){
+  const text=categoryText(description);if(!text)return null;
   const has=words=>words.some(w=>phraseIn(text,categoryText(w)));
   // Context resolves genuinely overlapping merchant/product terms before scoring.
   if(has(['pooja','puja','temple','mandir','religious','darshan'])&&has(['flowers','donation','samagri']))return 'donations';
