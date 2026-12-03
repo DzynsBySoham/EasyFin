@@ -1,3 +1,4 @@
+const APP_BUILD='11';
 /* EasyFin app — Quick Add, Dashboard, Balance, Income, Expenses, Subscriptions, Backup, Push */
 'use strict';
 const $=s=>document.querySelector(s);
@@ -63,7 +64,7 @@ function bindSlide(el,onDone){
   const reset=()=>{el.classList.remove('dragging','done');move(0);};
   const complete=async()=>{
     if(busy||disabled())return;busy=true;el.setAttribute('aria-busy','true');move(max());
-    try{const saved=await onDone();if(saved===false)return;el.classList.add('done');await new Promise(r=>setTimeout(r,300));}
+    try{const saved=await onDone();if(saved===false)return;el.classList.add('done');}
     catch(error){console.error(error);toast('Could not save. Your entry is still here — please retry.');}
     finally{busy=false;el.removeAttribute('aria-busy');reset();}
   };
@@ -117,13 +118,13 @@ function updateQAValidity(){
   $('#qaCategoryBtn').disabled=qaSaving||!$('#qaDesc').value.trim();
 }
 async function detectQACategory(){
-  const revision=++qaCategoryRevision;qaCategory=null;paintCategory();updateQAValidity();
+  const revision=++qaCategoryRevision;qaCategory=categorizeBuiltin($('#qaDesc').value.trim());paintCategory();updateQAValidity();
   const category=await categorize($('#qaDesc').value.trim());
   if(revision!==qaCategoryRevision)return;
   qaCategory=CATEGORIES.some(c=>c.id===category)?category:null;paintCategory();updateQAValidity();
 }
 $('#qaAmount').addEventListener('input',updateQAValidity);
-$('#qaDesc').addEventListener('input',()=>detectQACategory().catch(()=>{toast('Choose a category to continue');}));
+$('#qaDesc').addEventListener('input',()=>detectQACategory().catch(()=>{paintCategory();updateQAValidity();}));
 $('#qaCategoryBtn').onclick=()=>openCategoryPicker($('#qaDesc').value.trim());
 paintCategory();updateQAValidity();
 async function saveExpense({amount,description,category,recordId=id()}){
@@ -382,7 +383,8 @@ $('#addIncomeBtn').onclick=async()=>{
 /* ---------- Profile / Settings ---------- */
 function openSettings(){
   openSheet(`<button class="close-x" onclick="closeSheet()" style="position:absolute;top:14px;right:14px">✕</button>
-    <h2>Profile &amp; Settings</h2><p class="sub">EasyFin v1.0 · Records are stored locally. Optional inbox pairing sends only encrypted expenses.</p>
+    <h2>Profile &amp; Settings</h2><p class="sub">EasyFin · Build ${APP_BUILD} · Records are stored locally. Optional inbox pairing sends only encrypted expenses.</p>
+    <button class="ghost-btn" id="setUpdate">Check for app updates</button>
     <button class="ghost-btn" id="setInbox">Connect Safari Quick Add</button>
     <button class="ghost-btn" id="setExport">Export Backup</button>
     <button class="ghost-btn" id="setImport">Import Backup</button>
@@ -392,6 +394,7 @@ function openSettings(){
     <label class="field-label" for="setTheme">Appearance</label><select class="text-input" id="setTheme"><option value="light">Light</option><option value="dark">Dark</option></select>
     <input type="file" id="importFile" accept="application/json" hidden>
     <p class="note" style="margin-top:10px">Closed-app push reminders are not configured. Due and overdue statuses are available inside EasyFin.</p>`);
+  $('#setUpdate').onclick=checkAppUpdate;
   $('#setInbox').onclick=()=>Inbox.settings();
   $('#setExport').onclick=exportBackup;
   $('#setImport').onclick=()=>$('#importFile').click();
@@ -463,7 +466,7 @@ function handleDeepLink(){
 (async()=>{
   const focusedLaunch=focusedQuickAdd;
   await initTheme();
-  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
   handleDeepLink();
   await refresh();
   const pairingRequested=!!window.easyfinPairing;
@@ -510,4 +513,20 @@ function renderPeriodSummary(prefix,title,period,periodRecords,filteredRecords,f
   const filtered=$('#'+prefix+'FilteredTotal');
   filtered.hidden=!filterLabel;
   filtered.textContent=filterLabel?filterLabel+' · '+fmtINR(sum(filteredRecords)):'';
+}
+
+// Explicit update only: never reload an unsaved Quick Add entry or clear financial storage.
+async function checkAppUpdate(){
+  openSheet('<button class="close-x" onclick="closeSheet()">✕</button><h2>App updates</h2><p class="sub" id="updateStatus">Checking for updates…</p><button class="primary-btn" id="reloadApp" hidden>Reload latest version</button>');
+  try{
+    const response=await fetch('version.json',{cache:'no-store'});if(!response.ok)throw new Error('unavailable');
+    const release=await response.json();if(typeof release.build!=='string'||!/^\d+$/.test(release.build))throw new Error('invalid release');
+    const registration=await navigator.serviceWorker?.getRegistration();await registration?.update();
+    const status=$('#updateStatus'),button=$('#reloadApp');if(!status||!button)return;
+    status.textContent=release.build===APP_BUILD?'You are on build '+APP_BUILD+'. You can reload to refresh app files without deleting records.':'Build '+release.build+' is available. Reload to use it. Your saved records stay on this device.';
+    button.hidden=false;button.onclick=()=>{
+      if(qaSaving||$('#qaAmount').value||$('#qaDesc').value.trim()){status.textContent='Save or discard your current Quick Add entry before reloading. It has not been changed.';return;}
+      location.reload();
+    };
+  }catch{const status=$('#updateStatus');if(status)status.textContent='Cannot check right now. Reconnect and try again. No records or drafts were changed.';}
 }
