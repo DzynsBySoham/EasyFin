@@ -3,7 +3,7 @@
 Expanded from the original six-category dictionary to the requested taxonomy. No remote AI/API or merchant data upload. Existing records are not recategorized or migrated. Existing learned mappings retain priority.
 
 ## Compatibility
-Original IDs `food`, `travel`, `shopping`, `movies`, `subscriptions`, `gifts` remain valid for records, backups and inbox validation. `travel` now displays Travelling; new cinema matches use Entertainment, while old Movies records remain Movies. Shopping and Gifts remain distinct categories rather than an ambiguous combined bucket. Nineteen additional category IDs are available in Quick Add selection, record editing, expense filters and dashboard breakdowns, for 25 total including legacy Movies. Backups remain schemaVersion 1 because the data structure is unchanged; older deployed clients may reject unknown category IDs, so update both paired clients before transferring new categories.
+Original IDs `food`, `travel`, `shopping`, `movies`, `subscriptions`, `gifts` remain valid for records, backups and inbox validation. `travel` displays Travel; new cinema matches use Entertainment, while old Movies records remain Movies. Shopping and Gifts remain distinct categories rather than an ambiguous combined bucket. Nineteen additional category IDs are available in Quick Add selection, record editing, expense filters and dashboard breakdowns, for 25 total including legacy Movies. Backups remain schemaVersion 1 because the data structure is unchanged; older deployed clients may reject unknown category IDs, so update both paired clients before transferring new categories.
 
 ## Matching
 - Case-insensitive whole-phrase matching; punctuation, apostrophe variants, separators and ampersands normalized for dictionary matching. E.g. McDonald’s, H&M, Wow! Momo, Cult.fit.
@@ -18,7 +18,7 @@ Original IDs `food`, `travel`, `shopping`, `movies`, `subscriptions`, `gifts` re
 - Keyboard defaults Electronics; musical/piano context selects Hobbies.
 - Flowers default Gifts; pooja/temple context selects Donations & Religious.
 - MakeMyTrip defaults Travel & Stay; flight/train/bus ticket context selects Travelling unless hotel/stay/resort/holiday is also present.
-- More, W and PT require supporting supermarket/clothing/fitness context. Bare station names, Local and BEST do not imply transport; fare/ticket/commute/train/bus/metro/transport/ride context is required. Stronger named transit phrases such as Mumbai Local and BEST Bus work directly.
+- Listed shorthand auto-categorizes on its own: Local/BEST and listed Mumbai station names → Travel; More → Groceries; W → Clothes; PT → Fitness. Specific product/merchant phrases still override shorthand (Dadar cafe → Food; local vegetables → Groceries). This follows the revised requirement for automatic standalone defaults rather than manual selection. Whole-word boundaries remain enforced.
 - Shopping platforms default Shopping; longer product/service phrases override (Amazon Electronics, Amazon Prime). No broad `apple`, `store`, `ticket` or `membership` substring catch-all.
 
 ## Verification
@@ -27,3 +27,6 @@ Syntax checks, 7 server tests and all 52 Chromium browser tests pass. New tests 
 Also fixed an initialization timing race uncovered during regression: a focused Quick Add launch must never display delayed onboarding if the user exits Quick Add while initialization is still finishing.
 
 Not physically verified on iPhone; not deployed to production as part of local verification. Deterministic phrase/context rules are not full natural-language understanding; ambiguous descriptions can be manually corrected and remembered.
+
+## Automatic shorthand correction
+The initial version deliberately left Local/station names/More/W/PT unclassified without context. This was contrary to the clarified interaction requirement. These now auto-select their default category as soon as typed, without opening a picker. No existing records or learned choices are deleted. Unknown, unlisted phrases still use manual selection. Cache version v9 ensures the corrected engine is included in the next successful service-worker update. Tests now exercise actual typing and save/reload for `local`, all listed shorthand, and the input detection function for every built-in phrase.
