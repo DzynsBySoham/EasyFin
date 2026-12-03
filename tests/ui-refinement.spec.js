@@ -14,7 +14,7 @@ test('Safari notice hidden, scroll gestures permitted and nav fits both themes',
 });
 test('updated amounts render latest value without stale animation timers',async({page})=>{await ready(page);await page.evaluate(()=>{const el=document.createElement('p');el.id='testAmount';document.body.append(el);animateNumber(el,123);animateNumber(el,456);});await expect(page.locator('#testAmount')).toHaveText('₹456');await page.waitForTimeout(350);await expect(page.locator('#testAmount')).toHaveText('₹456');});
 test('long pages and sheets scroll without moving background or losing position',async({page})=>{
- await ready(page);await page.evaluate(async()=>{const now=new Date();for(let i=0;i<25;i++)await DB.add('expenses',{id:'scroll-'+i,amount:10,description:'Coffee '+i,category:'food',date:now.toISOString(),month:monthKey(now)});await go('expenses');});
+ await ready(page);await page.evaluate(async()=>{const now=new Date();for(let i=0;i<25;i++)await DB.add('expenses',{id:'scroll-'+i,amount:10,description:'Coffee '+i,category:'food',date:now.toISOString(),month:monthKey(now)});go('expenses');await refresh();await Promise.all(document.getAnimations().map(a=>a.finished.catch(()=>{})));scrollTo({top:0,behavior:'instant'});});
  await page.mouse.move(180,400);await page.mouse.wheel(0,600);await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(200);
  const y=await page.evaluate(()=>scrollY);await page.locator('#dockSettings').click();await expect(page.locator('#overlay')).toBeVisible();await page.locator('#sheet .close-x').click();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(y);
  await page.locator('[data-view="dashboard"]').click();await expect.poll(()=>page.evaluate(()=>scrollY)).toBe(0);

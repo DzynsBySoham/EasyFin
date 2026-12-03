@@ -272,3 +272,10 @@ html:not([data-quick-add="true"]) main{padding-bottom:var(--nav-clearance,calc(1
 [data-theme="dark"] .danger-btn{color:#ff8194}
 .editor-actions{display:grid;gap:10px;margin-top:20px}
 @media(max-width:360px){.txn-actions{width:100%;justify-content:flex-end}.txn-main{flex-basis:calc(100% - 54px)}}
+/* Expanded dictionary: all category filters remain available without a wall of chips. */
+#catChips{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
+#catChips .chip{width:auto;flex:0 1 auto;padding:10px 12px}
+#catChips .chip:first-child,#catChips .chip:last-child{grid-column:auto}
+.cat-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.cat-pick{min-width:0;overflow-wrap:anywhere;padding:12px 6px}
+@media(max-width:360px){.cat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
