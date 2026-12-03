@@ -1,7 +1,7 @@
 /* Keyword categorisation engine — local only, no AI */
 const CATEGORIES=[
   {id:'food',label:'Food',icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v7c0 3 5 3 5 0V3M6.5 3v18M17 3c-4 5-4 10 0 10V3Zm0 10v8"/></svg>'},
-  {id:'travel',label:'Travelling',icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14V5H5v12Zm0-9h14M8 21l2-4m6 4-2-4M8 13h.01M16 13h.01"/></svg>'},
+  {id:'travel',label:'Travel',icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 17h14V5H5v12Zm0-9h14M8 21l2-4m6 4-2-4M8 13h.01M16 13h.01"/></svg>'},
   {id:'shopping',label:'Shopping',icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16l-1 14H5L4 7Zm4 0V6a4 4 0 0 1 8 0v1"/></svg>'},
   {id:'movies',label:'Movies',icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18v13H3V8Zm0 0V3h18v5M7 3l3 5m4-5 3 5"/></svg>'},
   {id:'subscriptions',label:'Subscriptions',icon:'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8a8 8 0 0 1 14-2l2 2M20 3v5h-5M20 16a8 8 0 0 1-14 2l-2-2M4 21v-5h5"/></svg>'},
@@ -892,6 +892,12 @@ const BUILTIN_KEYWORDS={
     "Application Fees"
   ]
 };
+// Listed shorthand is a usable automatic default, not a manual-selection gate.
+// Specific context/longer phrases can still override these ambiguous short defaults.
+BUILTIN_KEYWORDS.travel.push('Local','BEST','Churchgate','Dadar','Andheri','Borivali','Thane','Virar');
+BUILTIN_KEYWORDS.groceries.push('More');
+BUILTIN_KEYWORDS.clothes.push('W');
+BUILTIN_KEYWORDS.fitness.push('PT');
 // Keep normalization stable for existing learned keys and duplicate-source checks.
 function normalize(s){return String(s||'').toLowerCase().trim().replace(/\s+/g,' ');}
 function categoryText(s){return normalize(s).normalize('NFKD').replace(/[’']/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');}
@@ -913,17 +919,20 @@ async function categorize(description){
   if(has(['poha'])&&(/\b\d*\s*kg\b/.test(text)||has(['kirana','groceries','grocery','ration','packet'])))return 'groceries';
   if(has(['makemytrip','goibibo','yatra'])&&has(['bus','flight','train','ticket'])&&!has(['hotel','stay','resort','holiday']))return 'travel';
   if(has(['starbucks','third wave coffee','barbeque nation','social','cafe','restaurant'])&&has(['friends','meetup','date night','hangout','party','group dinner']))return 'socialising';
-  // Ambiguous bare merchant/station/short terms require supporting context.
+  // Use context when present, but listed standalone terms also get a default below.
   if(has(['local','churchgate','dadar','andheri','borivali','thane','virar','best'])&&has(['fare','ticket','commute','train','bus','metro','transport','ride']))return 'travel';
   if(has(['more'])&&has(['supermarket','groceries','grocery','kirana']))return 'groceries';
   if(has(['w'])&&has(['fashion','kurta','kurti','clothes','clothing']))return 'clothes';
   if(has(['pt'])&&has(['gym','fitness','trainer','session']))return 'fitness';
-  let best=null,score=0;
+  const shorthand=new Set(['local','best','churchgate','dadar','andheri','borivali','thane','virar','more','w','pt']);
+  let best=null,score=0,fallback=null;
   for(const [cat,words] of Object.entries(BUILTIN_KEYWORDS))for(const word of words){
     const phrase=categoryText(word);
-    if(phraseIn(text,phrase)&&phrase.length>score){best=cat;score=phrase.length;}
+    if(!phraseIn(text,phrase))continue;
+    if(shorthand.has(phrase)){if(!fallback)fallback=cat;continue;}
+    if(phrase.length>score){best=cat;score=phrase.length;}
   }
-  return best;
+  return best||fallback;
 }
 async function rememberKeyword(keyword,category){
   const kw=normalize(keyword);if(!kw||!CATEGORIES.some(c=>c.id===category))return;
