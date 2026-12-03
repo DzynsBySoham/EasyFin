@@ -31,3 +31,22 @@ test('all built-in descriptions reach the real input auto-detection path, no man
   return failures;
  });expect(failures).toEqual([]);
 });
+test('case and internal spacing variants auto-select without substring false positives',async({page})=>{
+ await page.goto('/?action=quick-add');await expect(page.locator('#quickTitle')).toBeVisible();await page.locator('#qaAmount').fill('35');
+ for(const text of ['vadapav','vada pav','VADAPAV','VaDa PaV','  VADA   PAV  ','vada-pav','vada_pav','va da pav']){
+  await page.locator('#qaDesc').fill(text);await expect(page.locator('#qaCategoryText')).toHaveText('Food');await expect(page.locator('#qaSlide')).toHaveAttribute('aria-disabled','false');await expect(page.locator('#overlay')).toBeHidden();
+ }
+ const cases={'BURGERKING':'food','burger king':'food','PA NIPURI':'food','COLDCOFFEE':'food','railwayticket':'travel','LOCALTRAIN':'travel','GYMMEMBERSHIP':'fitness','PETSHAMPOO':'pets','creditcardbill':'finance','amazonprime':'subscriptions','AMAZON ELECTRONICS':'electronics','c a b':'travel','cabinet':null,'steamroller':null,'moreso':null,'ptosis':null,'vada pavlova':null};
+ for(const [text,category] of Object.entries(cases))expect(await page.evaluate(t=>categorize(t),text),text).toBe(category);
+ await page.locator('#qaDesc').fill('VADAPAV');await expect(page.locator('#qaCategoryText')).toHaveText('Food');await page.locator('#qaSlide').focus();for(let i=0;i<10;i++)await page.keyboard.press('ArrowRight');await page.keyboard.press('Enter');await expect(page.locator('#qaAmount')).toHaveValue('');expect(await page.evaluate(()=>DB.all('expenses').then(x=>x[0]))).toMatchObject({description:'VADAPAV',category:'food',amount:35});
+ await page.evaluate(()=>rememberKeyword('Vada Pav','socialising'));expect(await page.evaluate(()=>categorize('VADAPAV'))).toBe('socialising');
+});
+test('every built-in phrase supports lowercase uppercase joined and repeated-space spelling',async({page})=>{
+ test.setTimeout(60000);await page.goto('/?action=quick-add');await expect(page.locator('#quickTitle')).toBeVisible();
+ const failures=await page.evaluate(async()=>{const failures=[];for(const word of new Set(Object.values(BUILTIN_KEYWORDS).flat())){
+  const standard=categoryText(word),expected=await categorize(standard);
+  for(const variant of [standard.toUpperCase(),standard.replace(/ /g,''),standard.replace(/ /g,'   ')]){
+   const actual=await categorize(variant);if(actual!==expected)failures.push({word,variant,expected,actual});
+  }
+ }return failures;});expect(failures).toEqual([]);
+});
