@@ -30,3 +30,8 @@ Not physically verified on iPhone; not deployed to production as part of local v
 
 ## Automatic shorthand correction
 The initial version deliberately left Local/station names/More/W/PT unclassified without context. This was contrary to the clarified interaction requirement. These now auto-select their default category as soon as typed, without opening a picker. No existing records or learned choices are deleted. Unknown, unlisted phrases still use manual selection. Cache version v9 ensures the corrected engine is included in the next successful service-worker update. Tests now exercise actual typing and save/reload for `local`, all listed shorthand, and the input detection function for every built-in phrase.
+
+## Case and spacing equivalence
+Matching now ignores internal spaces as well as case: `vadapav`, `vada pav`, `VADAPAV`, repeated-space and separator variants all select Food. This applies to every built-in phrase, contextual matching and learned keyword overrides, without changing the stored description or stored keyword keys. Outer token boundaries are still required (`cabinet` does not match `cab`, `steamroller` does not match `steam`). This is spelling-equivalent matching, not typo correction or arbitrary substring detection. Cached matching patterns avoid rebuilding regular expressions per keystroke; cache size is bounded. Service-worker cache v10.
+
+Verification for this update: syntax checks, all 56 Chromium browser tests and all 7 server tests passed. Tests compare uppercase, joined and repeated-space variants for every dictionary phrase, exercise actual typing/automatic save with VADAPAV, verify user-learned spacing overrides, and reject unrelated substring lookalikes. Physical iPhone and production verification remain outstanding.

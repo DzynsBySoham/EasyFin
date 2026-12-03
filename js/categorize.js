@@ -901,14 +901,25 @@ BUILTIN_KEYWORDS.fitness.push('PT');
 // Keep normalization stable for existing learned keys and duplicate-source checks.
 function normalize(s){return String(s||'').toLowerCase().trim().replace(/\s+/g,' ');}
 function categoryText(s){return normalize(s).normalize('NFKD').replace(/[’']/g,'').replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');}
-function phraseIn(text,phrase){return (' '+text+' ').includes(' '+phrase+' ');}
+const categoryPatterns=new Map();
+function phraseIn(text,phrase){
+  const spelling=phrase.replace(/ /g,'');if(!spelling)return false;
+  let pattern=categoryPatterns.get(spelling);
+  if(!pattern){
+    // Optional internal spaces, but keep outer token boundaries: cab != cabinet.
+    pattern=new RegExp('(?:^| )'+spelling.split('').join(' *')+'(?= |$)');
+    if(categoryPatterns.size>=2000)categoryPatterns.clear();
+    categoryPatterns.set(spelling,pattern);
+  }
+  return pattern.test(text);
+}
 async function categorize(description){
   const text=categoryText(description);if(!text)return null;
   const valid=c=>CATEGORIES.some(x=>x.id===c);
   // Explicit choices remain authoritative; use boundaries, not accidental substrings.
   try{
     const learned=(await DB.all('categoryKeywords')).filter(k=>valid(k.category)&&categoryText(k.keyword)).sort((a,b)=>categoryText(b.keyword).length-categoryText(a.keyword).length);
-    const exact=learned.find(k=>text===categoryText(k.keyword));if(exact)return exact.category;
+    const exact=learned.find(k=>text.replace(/ /g,'')===categoryText(k.keyword).replace(/ /g,''));if(exact)return exact.category;
     const partial=learned.find(k=>phraseIn(text,categoryText(k.keyword)));if(partial)return partial.category;
   }catch{}
   const has=words=>words.some(w=>phraseIn(text,categoryText(w)));
